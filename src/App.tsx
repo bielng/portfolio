@@ -271,7 +271,7 @@ const Hero = () => {
               Est. 2026
             </span>
             <span>
-              Data Scientist &amp; Cloud Engineer · Refugee Tech Advocate
+              Data Scientist &amp; Cloud Data Platforms · Refugee Tech Advocate
             </span>
           </Badge>
         </motion.div>
@@ -414,7 +414,7 @@ const DataHasChanged = () => {
           Data has changed. Have you?
         </SectionHeading>
         <p className='font-body font-light text-white/60 text-lg mt-6'>
-          As a Data Scientist &amp; Cloud Engineer, I help organizations and
+          As a Data Scientist &amp; Cloud Data Platforms, I help organizations and
           communities navigate the complex landscape of digital transformation
           and data-driven impact.
         </p>
@@ -521,7 +521,7 @@ const Expertise = () => {
     },
     {
       icon: Cloud,
-      title: "Cloud Engineering",
+      title: "Cloud Data Platforms",
       description:
         "Architecting secure and scalable cloud infrastructure using AWS and open-source technologies.",
     },
@@ -612,9 +612,7 @@ const About = () => {
           A journey of purpose and technology.
         </SectionHeading>
         <p className='text-white/60 font-body font-light text-lg mt-6 leading-relaxed'>
-          I am a Data Scientist and Cloud Engineer dedicated to transforming
-          lives through digital empowerment. My work sits at the intersection of
-          advanced analytics, technology, and humanitarian advocacy.
+          Data Scientist with hands-on experience in cloud-based data tools, passionate about using advanced analytics for social good. I build data-driven solutions that help organizations and communities make better decisions.
         </p>
         <p className='text-white/60 font-body font-light text-lg mt-4 leading-relaxed'>
           As a Refugee Tech Advocate, I understand the profound impact that

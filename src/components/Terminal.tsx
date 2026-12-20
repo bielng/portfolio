@@ -6,7 +6,7 @@ import { cn } from "../lib/utils";
 // Keep this in one place so updating your bio/projects/contact info only
 // requires editing here, not hunting through render logic below.
 
-const ABOUT_TEXT = `Aspiring Data Scientist & Cloud Engineer
+const ABOUT_TEXT = `Aspiring Data Scientist | Python · SQL · Oracle · AWS · Fabric
 Data Enthusiast | Refugee Tech Advocate
 AI & Data Engineering Student at ITESO Universidad Jesuita de Guadalajara
 
@@ -132,7 +132,7 @@ const WELCOME_BLOCKS: Omit<OutputBlock, "id">[] = [
     kind: "output",
     content: (
       <div className='text-green-500/70'>
-        Data Scientist & Cloud Engineer · Refugee Tech Advocate
+        Data Scientist · Cloud · Refugee Tech Advocate
       </div>
     ),
   },
@@ -157,7 +157,7 @@ const NeofetchCard = () => (
     <span className='text-green-300'>Ubuntu 22.04 LTS</span>
     {"\n"}
     <span className='text-cyan-400'>Role:</span>{" "}
-    <span className='text-green-300'>Data Scientist & Cloud Engineer</span>
+    <span className='text-green-300'>Data Scientist & Cloud</span>
     {"\n"}
     <span className='text-cyan-400'>Focus:</span>{" "}
     <span className='text-green-300'>Data Science, AWS, Refugee Tech</span>

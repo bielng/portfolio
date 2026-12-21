@@ -414,9 +414,7 @@ const DataHasChanged = () => {
           Data has changed. Have you?
         </SectionHeading>
         <p className='font-body font-light text-white/60 text-lg mt-6'>
-          As a Data Scientist &amp; Cloud Data Platforms, I help organizations and
-          communities navigate the complex landscape of digital transformation
-          and data-driven impact.
+          Data scientist helping communities and organizations make better decisions with data.
         </p>
         <div className='flex justify-center mt-10'>
           <Button

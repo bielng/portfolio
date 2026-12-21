@@ -1042,7 +1042,7 @@ const Footer = () => {
           <div className='flex flex-col items-center md:items-start gap-4'>
             <Logo className='opacity-80 scale-90 origin-left' />
             <p className='text-white/30 text-[10px] uppercase tracking-[0.2em] font-body'>
-              © 2026 Taban Ngunar. Data Scientist &amp; Cloud Engineer.
+              © 2026 Taban Ngunar · Data Scientist · Refugee Tech Advocate
             </p>
           </div>
           <div className='flex items-center gap-8'>

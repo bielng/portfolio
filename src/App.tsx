@@ -114,28 +114,6 @@ const Button = ({
 
 // --- Sections ---
 
-/**const Logo = ({ className }: { className?: string }) => (
-  <a href='#' className={cn("flex items-center gap-2 sm:gap-3", className)}>
-    <div className='w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-2xl'>
-      <span
-        className='font-heading font-semibold text-black text-sm sm:text-base italic'
-        style={{ fontFamily: "'Instrument Serif', serif" }}
-      >
-        *TN*
-      </span>
-    </div>
-    <div className='flex flex-col leading-none'>
-      <span className='font-body font-bold text-white text-lg sm:text-xl tracking-tight'>
-        Taban Ngunar
-      </span>
-      <span className='font-body font-light text-white/50 text-[7px] sm:text-[9px] uppercase tracking-[0.3em]'>
-        Data · Cloud · Impact
-      </span>
-    </div>
-  </a>
-);
-**/
-
 const Logo = ({ className }: { className?: string }) => (
   <a href='#' className={cn("flex items-center gap-2 sm:gap-3", className)}>
     <div className='flex flex-col leading-none'>
@@ -842,16 +820,41 @@ const Contact = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate form submission
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setError(false);
+
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: import.meta.env.WEB3FORMS_KEY,
+          subject: "New message from your portfolio",
+          from_name: "Portfolio Contact Form",
+          name: formState.name,
+          email: formState.email,
+          message: formState.message,
+        }),
+      });
+
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || "Submission failed");
+
       setIsSubmitted(true);
       setFormState({ name: "", email: "", message: "" });
-    }, 1500);
+    } catch (err) {
+      console.error(err);
+      setError(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -983,7 +986,13 @@ const Contact = () => {
                     }
                   />
                 </div>
+                {error && (
+                  <p className='text-red-400 text-xs font-body'>
+                    Something went wrong. Please try again or email me directly.
+                  </p>
+                )}
                 <button
+                  type='submit'
                   disabled={isSubmitting}
                   className='w-full liquid-glass-strong rounded-xl py-4 text-white font-body font-medium text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-all disabled:opacity-50'
                 >

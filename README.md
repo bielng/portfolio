@@ -1,6 +1,6 @@
 # Taban Ngunar — Portfolio
 
-Personal portfolio site for Taban Ngunar, Data Scientist & Cloud Engineer / Refugee Tech Advocate.
+Personal portfolio site for Taban Ngunar.
 
 Built with React 19, Vite, TypeScript, and Tailwind CSS 4, using a dark "liquid glass" design system, plus an interactive Three.js art piece.
 
@@ -53,10 +53,6 @@ Copy `.env.example` to `.env` and fill in values as needed:
 cp .env.example .env
 ```
 
-| Variable         | Purpose                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------- |
-| `GEMINI_API_KEY` | Only needed if you wire up a Gemini API integration later. Not currently used by any component. |
-| `APP_URL`        | Self-referential URL, useful if you add OAuth callbacks or server-side links later.             |
 
 `.env` is git-ignored; `.env.example` is tracked and safe to commit.
 
@@ -174,6 +170,6 @@ Unmount page → Full dispose (only now)
 
 ## Notes
 
-- The contact form currently simulates a submission (a `setTimeout` + success state) — it doesn't send a real email yet. Wire it up to an email service or backend endpoint before relying on it for real inquiries.
+- The contact form currently simulates a submission (a `setTimeout` + success state) — it doesn't send a real email yet. Wire it up to an email service or backend endpoint before relying on it for real inquiries. ... (i'm planning to make it work out ... i'm kinda busy jajahah)
 - Background videos (Hero, Mission, Footer, "Data Has Changed") point to your own Mux/CloudFront assets — replace the URLs in `App.tsx` if those change.
 - If you experience crashes on older mobile devices, the adaptive tier system should automatically downscale quality. You can manually adjust tier thresholds in `ArtPiece.tsx` by editing the `getDeviceTier()` function.

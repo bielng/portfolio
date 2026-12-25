@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Naamdong Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+        background: #000;
+      }
+    </style>
+
+    <style>
+      #reef{position:fixed;left:0;top:0;z-index:1;pointer-events:none;image-rendering:pixelated}
+    </style>
+  </head>
+  <body>
+    <canvas id="txt" aria-hidden="true" style="position:fixed;left:0;top:0"></canvas>
+    <canvas id="reef" aria-hidden="true"></canvas>
+
+    <script>
+const cv=document.getElementById('reef'),g=cv.getContext('2d');
+const R=(a,b)=>a+Math.random()*(b-a);
+const INK='#03200c';
+const tc=document.getElementById('txt'),a=tc.getContext('2d');
+let S=3,bubbles=[];
+const ch=(c,x,y,col)=>{a.fillStyle=col;a.fillText(c,Math.round(x)*S,Math.round(y)*S)};
+let W,H,weeds=[],corals=[],plankton=[];
+
+// body, shade, stripe, tail, body half-length, body half-height
+const KINDS=[
+  ['#2da443','#208031','#4cfe72','#2da443',9,5], // clownfish
+  ['#1f7d2f','#135b1d','#0a3f0f','#3ed55d',9,6], // blue tang
+  ['#3ed55d','#31b04a','#47f06b','#36be51',8,7], // yellow tang
+  ['#2da443','#1e792d','#43e465','#38c555',9,4], // anthias
+  ['#248c37','#166422','#38c655','#38c655',7,4]  // wrasse
+];
+function sprite([body,shade,stripe,tail,rx,ry],frame){
+  const w=28,h=20,m=[];
+  for(let y=0;y<h;y++){m[y]=[];for(let x=0;x<w;x++){
+    const dx=(x-16)/rx,dy=(y-10)/ry;let c=null;
+    const t=16-rx+1-x; // distance behind the body
+    if(t>=0&&t<6-frame&&Math.abs(y-10)<=1+t)c=tail;
+    if(x>11&&x<19&&y>=10-ry-2&&y<10&&x-12>=(10-ry)-y)c=tail;
+    if(x>13&&x<18&&y>10&&y<=10+ry+2-(17-x)/2)c=tail;
+    if(dx*dx+dy*dy<=1){c=dy>.35?shade:body;
+      if(body==='#2da443'){if([11,12,18,19].includes(x))c='#4cfe72';if(x===10||x===13||x===17)c=INK}
+      else if(Math.abs(dy+.15*Math.sin(x*.7))<.18&&x<19)c=stripe}
+    m[y][x]=c;
+  }}
+  const s=document.createElement('canvas');s.width=w;s.height=h;const p=s.getContext('2d');
+  const dot=(x,y,c)=>{p.fillStyle=c;p.fillRect(x,y,1,1)};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(m[y][x])dot(x,y,m[y][x]);
+    else if(m[y][x-1]||m[y][x+1]||(m[y-1]||[])[x]||(m[y+1]||[])[x])dot(x,y,INK);
+  }
+  const ex=16+rx-4;
+  p.fillStyle='#4cfe72';p.fillRect(ex,7,3,3);p.fillStyle=INK;p.fillRect(ex+1,8,2,2);
+  dot(16+rx-1,11,INK);
+  return s;
+}
+const fish=KINDS.map((k,i)=>({frames:[sprite(k,0),sprite(k,2)],x:0,y:0,vx:(i%2?-1:1)*R(10,20),vy:0,lane:.14+i*.15,ph:R(0,6)}));
+
+function newMote(p={}){return Object.assign(p,{x:R(0,W),y:R(0,H-14),ph:R(0,6),c:['#238834','#238835','#2ba141','#26923a'][Math.random()*4|0],big:Math.random()<.25})}
+function resize(){
+  const s=S=Math.max(2,Math.round(Math.min(innerHeight/220,innerWidth/180)));
+  W=cv.width=Math.ceil(innerWidth/s);H=cv.height=Math.ceil(innerHeight/s);
+  cv.style.width=W*s+'px';cv.style.height=H*s+'px';g.imageSmoothingEnabled=false;
+  tc.width=W*s;tc.height=H*s;a.font=`bold ${s*5}px Menlo,Consolas,monospace`;a.textAlign='center';a.textBaseline='middle';
+  weeds=[];corals=[];
+  for(let x=4;x<W;x+=R(9,17)){
+    const side=Math.abs(x/W-.5)*2; // short in the middle so the face stays clear
+    weeds.push({x,n:Math.round(5+side*side*H/9+R(0,5)),ph:R(0,6),c:[['#228533','#166422'],['#2ba041','#1f7d2f'],['#228533','#1a6e27'],['#1b7028','#135a1c']][Math.random()*4|0]});
+  }
+  for(let x=14;x<W;x+=R(34,60))corals.push({x:Math.round(x),h:Math.round(R(10,20)),c:['#2ca242','#32b24b','#248c37','#27943b'][Math.random()*4|0]});
+  plankton=Array.from({length:Math.min(110,W*H/700|0)},()=>newMote());
+  fish.forEach(f=>{f.x=R(20,W-20);f.y=f.lane*H});
+}
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function coral({x,h,c}){
+  const base=H-7;
+  for(const[dx,len]of[[0,h],[-5,h*.65],[5,h*.75]]){
+    const n=Math.round(len);
+    box(x+dx-1,base-n-1,5,n+1,INK);box(x+dx,base-n,3,n,c);box(x+dx,base-n,1,2,'#4cfe72');
+  }
+  box(x-5,base-6,13,3,c);
+}
+function weed(w,t){
+  for(let i=0;i<w.n;i++){
+    const sway=Math.sin(t*1.4+w.ph-i*.35),x=w.x+sway*Math.min(5,i*.3),y=H-9-i*3.5;
+    ch(sway>.35?')':sway<-.35?'(':'|',x,y,w.c[1]);
+    if(i%2)ch(i%4===1?'}':'{',x+(i%4===1?3:-3),y,w.c[0]);
+  }
+  ch('@',w.x+Math.sin(t*1.4+w.ph-w.n*.35)*Math.min(5,w.n*.3),H-9-w.n*3.5,w.c[0]);
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
+  g.clearRect(0,0,W,H);a.clearRect(0,0,tc.width,tc.height);
+  for(const p of plankton){
+    p.x=(p.x+(3*Math.sin(t*.6+p.ph)+2)*dt+W)%W;p.y-=2*dt;if(p.y<0)p.y=H-14;
+    ch(p.big?(Math.sin(t*5+p.ph)>0?'*':'+'):'.',p.x,p.y,p.c);
+  }
+  if(Math.random()<dt*4){const f=fish[Math.random()*fish.length|0];bubbles.push({x:f.x+Math.sign(f.vx)*13,y:f.y,ph:R(0,6)})}
+  bubbles=bubbles.filter(b=>(b.y-=14*dt)>0);
+  for(const b of bubbles)ch(Math.sin(b.ph+t)>0?'o':'°',b.x+Math.sin(t*3+b.ph)*2,b.y,'#238835');
+  weeds.forEach((w,i)=>i%2||weed(w,t));
+  corals.forEach(coral);
+  weeds.forEach((w,i)=>i%2&&weed(w,t));
+  box(0,H-7,W,7,'#052e16');box(0,H-7,W,1,'#22c55e');
+  for(let x=2;x<W;x+=7)box(x,H-4+(x%3),2,1,'#166534');
+  for(const f of fish){
+    f.ph+=dt*8;
+    f.x+=f.vx*dt;
+    if(f.x<16)f.vx=Math.abs(f.vx);if(f.x>W-16)f.vx=-Math.abs(f.vx);
+    f.vy+=((f.lane*H+Math.sin(t*.5+f.lane*20)*H*.07-f.y)*.6-f.vy)*dt;
+    f.y+=f.vy*dt;
+    const mx=f.x+Math.sign(f.vx)*11;
+    for(const p of plankton)if(Math.hypot(p.x-mx,p.y-f.y)<4)newMote(p);
+    g.save();g.translate(Math.round(f.x),Math.round(f.y));g.scale(f.vx<0?-1:1,1);
+    g.drawImage(f.frames[Math.sin(f.ph)>0?0:1],-14,-10);g.restore();
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+</script>
+  <style>
+#term{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,94vw);height:min(470px,82dvh);display:flex;flex-direction:column;background:rgba(0,0,0,.92);border:1px solid #22c55e55;border-radius:8px;overflow:hidden;box-shadow:0 0 30px #00ff4133;font:10px/1.9 'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;color:#4ade80;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed}
+#bar{padding:8px 16px;border-bottom:1px solid #22c55e33;background:#14532d22;text-align:center;font-size:8px;line-height:1.6}
+#body{flex:1 1 0;min-height:0;overflow-y:auto;padding:14px 18px}
+#body div{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:9px}
+#line{display:flex;gap:8px}#line b,.p{color:#e879f9;font-weight:400}
+#cmd{flex:1;min-width:0;background:none;border:0;outline:0;font:inherit;color:#86efac}
+#hint{color:#22c55e99;font-size:8px;min-height:1.9em}
+.c{color:#22d3ee}.p{color:#e879f9}.err{color:#ef4444}
+#fx{position:fixed;inset:0;z-index:4;margin:0;padding:8px;overflow:hidden;background:#000;font:12px/16px 'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;white-space:pre;-webkit-font-smoothing:none;font-smooth:never}
+#back{position:fixed;z-index:5;right:12px;bottom:12px;padding:8px 14px;background:#000;color:#4ade80;border:1px solid #4ade80;border-radius:6px;font:9px 'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+#term[hidden],#fx[hidden],#back[hidden]{display:none}
+#term{width:min(720px,96vw);height:min(680px,92dvh)}
+#hero{text-align:center}
+#hero .tip{color:#86efac}#hero .tip b{color:#22d3ee}
+#hero .mq{overflow:hidden;white-space:nowrap;font-weight:700;letter-spacing:.08em;text-shadow:0 0 8px #22c55e}
+.mq span{display:inline-block;padding-left:100%;animation:mq 12s linear infinite}
+@keyframes mq{to{transform:translateX(-100%)}}
+.mq{container-type:inline-size}.mq span{padding-left:100cqw}
+.hw{position:relative;padding-top:8px;margin-top:6px;margin-bottom:34px}
+.nail{position:absolute;top:4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#86efac;box-shadow:0 0 8px #22c55e}
+#body .hang{width:min(49%,203px);margin:0 auto;transform-origin:50% 0}
+.hang svg{display:block;width:100%;height:56px;overflow:visible}
+.hang path{fill:none;stroke:#86efac;stroke-width:1.3;stroke-opacity:.8;vector-effect:non-scaling-stroke}
+@keyframes sw{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+#body{overflow-x:hidden}
+#face{display:block;width:100%;height:auto;border:1px solid #22c55e66;box-shadow:0 0 14px #22c55e44;background:repeating-linear-gradient(#0000 0 2px,#22c55e14 2px 3px)}
+@media (max-width:520px){#body{padding:10px}#line b{display:none}#cmd{font-size:16px}#body div{font-size:8px}#back{bottom:calc(12px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){#body .hang{animation:none}.mq span{animation:none;padding:0}#hero .mq{white-space:normal}}
+body:not(.tank) #txt,body:not(.tank) #reef{visibility:hidden}
+body.tank::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#00ff4112 2px 3px)}
+</style>
+<div id="term">
+  <div id="bar">◈ taban@portfolio — terminal ◈</div>
+  <div id="body"><div id="out"></div>
+    <form id="line"><b>[root@portfolio]</b><span>~$</span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command" placeholder="type a command..."></form>
+    <div id="hint"></div>
+  </div>
+</div>
+<pre id="fx" hidden></pre>
+<button id="back" hidden>Back to terminal (Esc)</button>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),term=$('term'),out=$('out'),input=$('cmd'),hint=$('hint'),fx=$('fx'),back=$('back');
+const TEXT={
+about:`Aspiring Data Scientist | Python · SQL · Oracle · AWS · Fabric
+Data Enthusiast | Refugee Tech Advocate
+AI & Data Engineering Student at ITESO Universidad Jesuita de Guadalajara
+
+Mission:
+Making data work for humanity through Python, AWS, Power BI & open-source tools.
+Empowering marginalized communities through digital skills, freelancing, and innovation.
+
+Current Focus:
+  - Data Analytics Projects & Real-time Dashboards
+  - Generative AI, AWS Cloud & Advanced ML
+  - Collaborative AI Projects & Community Impact
+
+Community Impact:
+  Digital Skills Trainer at Konexio, empowering refugee communities with
+  technology skills. Advocate at Skills Without Borders, bridging the
+  digital divide for marginalized groups.`,
+projects:`1. Motor Vehicle Thefts Analysis (New Zealand)
+   SQL database analysis identifying theft patterns and recovery trends
+   Tools: SQL, Python, Data Visualization, Statistical Analysis
+   github.com/bielng/motor-vehicle-thefts-analysis-in-new-zealand
+
+2. Linear Regression Model Validation
+   Computer pricing analysis with comprehensive model assumption checks
+   Tools: Python, Statistics, Machine Learning
+   github.com/bielng/model_assumption
+
+3. Maven Music Customer Churn Analysis
+   Predictive analysis revealing user engagement and churn insights
+   Tools: Predictive Analytics, Churn Analysis, Business Insights
+   github.com/bielng/Maven_Music_Customer_Churn_Analysis_Project
+
+4. Movie Ratings Data Cleaning & EDA
+   Comprehensive data preparation and exploratory analysis
+   Tools: EDA, Data Cleaning, Python
+   github.com/bielng/data_cleaning_and_EDA_prep_project
+
+5. Data Cleaning & Transformation Pipeline
+   End-to-end data preparation workflow demonstration
+   Tools: Automation, ETL, Data Engineering
+   github.com/bielng/Data-Cleaning-and-Transformation-Project
+
+Type 'contact' to reach out about any of these.`,
+skills:`Programming:      Python, SQL, JavaScript, HTML/CSS
+Data Science:     Pandas, NumPy, Scikit-Learn, Matplotlib, Seaborn
+Business Intel:   Power BI, Excel, DAX
+Cloud & DB:       AWS, MySQL, PostgreSQL
+Currently learning: Generative AI, advanced AWS architecture, deep learning`,
+experience:`Konexio — Digital Skills Trainer
+December 2022 - January 2024 | Kakuma, Kenya
+
+  - Led digital literacy training for 33+ refugee students
+  - Designed curriculum on data analysis, transcription, web content
+  - Facilitated job platform engagement (Upwork, Fiverr, Appen)
+  - Provided one-on-one mentorship and portfolio development
+
+Education
+  ITESO Universidad Jesuita de Guadalajara
+  B.S. in Data Science and Engineering (Expected May 2028)`,
+contact:`Email:     ngunartaban@gmail.com
+LinkedIn:  linkedin.com/in/taban-ngunar-x217
+GitHub:    github.com/bielng
+
+Open to data-driven collaborations, freelance work, and community
+impact projects. I'd love to hear from you — just email me directly.`,
+help:`Available commands:
+  about        learn about Taban's background
+  projects     list featured data science projects
+  skills       technical skills and tools
+  experience   work history and education
+  contact      how to reach out
+  fish         view the fish tank
+  feed         drop food for the fish
+  hack         pretend hacking screen
+  train        a train rolls past
+  fire         ASCII fireplace
+  ls           list directory contents
+  pwd          show current path
+  whoami       display current user
+  date         show current date and time
+  echo [text]  print text back
+  neofetch     system info card
+  cowsay [msg] a talking cow says your message
+  clear        clear the screen
+
+Use ↑ / ↓ for command history, Tab to autocomplete.`,
+ls:'about/ projects/ skills/ experience/ contact/ README.md',
+pwd:'/home/taban',whoami:'taban',
+neofetch:`taban@portfolio
+══════════════════════
+OS: Ubuntu 22.04 LTS
+Role: Data Scientist & Cloud
+Focus: Data Science, AWS, Refugee Tech
+Shell: bash 5.1
+Terminal: portfolio-terminal`
+};
+const NAMES=[...Object.keys(TEXT),'date','echo','cowsay','clear','fish','feed','hack','train','fire'];
+const print=(t,cls)=>{const d=document.createElement('div');d.textContent=t;d.className=cls||'';out.append(d)};
+const cow=m=>{const d='  '+'-'.repeat(m.length+2);return `${d}\n< ${m} >\n${d}\n`+String.raw`        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||`};
+
+let timer=0;
+const tank=()=>{document.body.classList.add('tank');show()};
+function stop(){document.body.classList.remove('tank');clearInterval(timer);fx.hidden=back.hidden=true;term.hidden=false;input.focus()}
+function show(){input.blur();term.hidden=true;back.hidden=false}
+function play(color,ms,make){
+  show();fx.hidden=false;fx.style.color=color;
+  const probe=document.createElement('span');probe.textContent='M'.repeat(20);fx.textContent='';fx.appendChild(probe);
+  const cw=probe.getBoundingClientRect().width/20;
+  const step=make(Math.floor((innerWidth-16)/cw),Math.floor((innerHeight-16)/16));
+  const tick=()=>fx.textContent=step();tick();timer=setInterval(tick,ms);
+}
+const rand=(s,n)=>Array.from({length:n},()=>s[Math.random()*s.length|0]).join('');
+const SHOWS={
+hack:()=>play('#4ade80',80,(w,h)=>{const L=[];let n=0;return()=>{
+  n++;
+  L.push(n%9?rand('01ABCDEF#$%&@<>/\\|{}[]=+*?;:  ',w):('>> '+['bypassing firewall','decrypting fish memory','injecting plankton','tracing bubble signal'][n/9%4|0]+' ... OK').slice(0,w));
+  if(L.length>h-2)L.shift();
+  const p=n%100;return L.join('\n')+'\n'+(p>85?'*** ACCESS GRANTED (just pretend) ***':'['+'#'.repeat(p/4|0).padEnd(22,'.')+'] '+p+'%')}}),
+train:()=>play('#e5e7eb',70,(w,h)=>{
+  const T=String.raw`      ====        ________                ___________
+  _D _|  |_______/        \__I_I_____===__|_________|
+   |(_)---  |   H\________/ |   |        =|___ ___|
+   /     |  |   H  |  |     |   |         ||_| |_||
+  |      |  |   H  |__--------------------| [___] |
+  | ________|___H__/__|_____/[][]~\_______|       |
+  |/ |   |-----------I_____I [][] []  D   |=======|`.split('\n');
+  const len=Math.max(...T.map(l=>l.length));let x=w,f=0;
+  return()=>{f++;x-=2;if(x<-len)x=w;
+    const wheels=f%2?['__/ =| o |=-O=====O=====O=====O \\ ____Y___________|','  \\_/      \\__/  \\__/  \\__/  \\__/      \\_/']:['__/ =| o |=-~~\\  /~~\\  /~~\\  /~~\\ ____Y___________|','  \\_/      \\O=====O=====O=====O_/      \\_/'];
+    const smoke=f%4<2?['   (  )   (@@)   ( )  (@)','      (@@@)   (   )']:['  (@@)   (  )   (@)  ( )','     (   )   (@@@)'];
+    const rows=[...smoke,...T,...wheels].map(l=>(x>0?' '.repeat(x)+l:l.slice(-x)).slice(0,w));
+    return '\n'.repeat(Math.max(0,(h-rows.length)/2|0))+rows.join('\n')+'\n'+'='.repeat(w)}}),
+fire:()=>play('#fb923c',60,(w,h)=>{
+  const b=new Array(w*(h+1)).fill(0),C=' ..::-=+*sS#%&@',cool=130/h;
+  return()=>{
+    for(let x=0;x<w;x++)b[w*h+x]=Math.random()<.6?64:0;
+    for(let i=0;i<w*h;i++)b[i]=Math.max(0,(b[i+w]+b[i+w-1]+(b[i+w+1]??0)+(b[i+2*w]??b[i+w]))/4-Math.random()*cool);
+    let s='';for(let y=0;y<h;y++){for(let x=0;x<w;x++)s+=C[Math.min(C.length-1,b[y*w+x]/3|0)];s+='\n'}
+    return s}})
+};
+
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const history=[];let at=0;
+function run(raw){
+  const line=raw.trim(),[c,...rest]=line.split(' '),cmd=c.toLowerCase(),arg=rest.join(' ');
+  print('[root@portfolio] ~$ '+line,'p');
+  if(cmd==='clear'||cmd==='cls'){Array.prototype.slice.call(out.children).forEach(c=>c.id==='hero'||c.parentNode.removeChild(c));$('body').scrollTop=0}
+  else if(has(TEXT,cmd))print(TEXT[cmd]);
+  else if(has(SHOWS,cmd))SHOWS[cmd]();
+  else if(cmd==='fish')tank();
+  else if(cmd==='feed'){for(let i=0;i<40;i++)plankton.push(Object.assign(newMote(),{y:Math.random()*H*.3}));print('Food dropped. Watch them eat...');tank()}
+  else if(cmd==='date')print(new Date().toString());
+  else if(cmd==='echo')print(arg||' ');
+  else if(cmd==='cowsay')print(cow(arg||'Hello from the terminal!'));
+  else print(`[ERROR] Command not found: ${c}. Type 'help' for a list of commands.`,'err');
+  const bd=$('body');bd.scrollTop=bd.scrollHeight;requestAnimationFrame(()=>bd.scrollTop=bd.scrollHeight);
+}
+const submit=()=>{const v=input.value;if(!v.trim())return;input.value='';hint.textContent='';history.push(v);at=history.length;try{run(v)}catch(err){print('[ERROR] '+err.message,'err')}};
+$('line').onsubmit=e=>{e.preventDefault();submit()};
+const matches=()=>input.value?NAMES.filter(n=>n.startsWith(input.value.toLowerCase())):[];
+input.oninput=()=>hint.textContent=matches().join('   ');
+input.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();submit()}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();at=Math.max(0,Math.min(history.length,at+(e.key==='ArrowUp'?-1:1)));input.value=history[at]||''}
+  else if(e.key==='Tab'){const m=matches();if(m.length){e.preventDefault();if(m.length===1){input.value=m[0];hint.textContent=''}}}
+};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&term.hidden)stop()});
+let vw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==vw&&!fx.hidden)stop();vw=innerWidth});
+back.onclick=stop;
+term.onclick=()=>{if(!String(getSelection()))input.focus()};
+const hero=document.createElement('div');hero.id='hero';
+hero.innerHTML='<div class="mq"><span>▓▓▓ WELCOME TO THE MATRIX ▓▓▓</span></div><div>Data Scientist · Cloud · Refugee Tech Advocate</div><div class="hw"><i class="nail"></i><div class="hang"><svg viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0V56"/></svg><canvas id="face" role="img" aria-label="ASCII portrait of Taban"></canvas></div></div><div class="tip">Type <b>help</b> to see available commands.</div>';
+out.append(hero);(()=>{const rows=`                                                                                                              
+                                                                                                              
+                                                                                                              
+                                                                                                              
+                                                                                                              
+                                              =:+axxxooo=-=-::-=-:                                            
+                                          ===---:*x+=*x-.-:=::--+-:.                                          
+                                         +==++:===+=++*-+=----+-:+*=-=                                        
+                                       -=+=--==----:=xo-=*=.:=++==++=-=*                                      
+                                    +**=+----+-:....+*=+a*--...====+:::-=                                     
+                                  +=-=--:.--===--...x-.==..--.:-+*+o=:---:-                                   
+                                 +*==--..:.-*=-..:.=x:.+=....:...:=*-==.::---                                 
+                                :==---::...+x:.....-....-.....:-.:*-=--=::-==                                 
+                               =+--+:-...--o=.....::-===:--::--..==.:===-=:.:-=                               
+                                =-:+=:.-*--o.:+oxxxa%####%%a+====--::..=-.--.:.:                              
+                               --:+=+==-:.oo+x#88&#%&%#%%&&%a#%%&%ax+-:-:..:-:.:.                             
+                               :=.---=:.:*o*#%88&&&&88&&&&&&&&&&&&%#a*--......::.                             
+                               -+--=:=.:=*ox&8888888B8&888888&&&&&&%%*++::..::.::                             
+                              -:..-::=-=*oxa88888B88B888888888888&&%&x+o=....:::-                             
+                             :::..:.--=ooxxa&88888BBB888888888&&&&&%&a***:.....::.                            
+                             ::-..:.==++xxxa%&&&888888&&&&&&%%%%%%#&%aa*=-:.....:.                            
+                             ::::...=+*+*aaxa%%%%%&&&&&%%%%%##%%%%&&%##a+=:....--:                            
+                            :::.=:..-+oxoa#a#%8&&&&&&&%%&&&&&&&%%%&&%a#ao+:....::.                            
+                            -=:.-:..-+xxxx#&88BBBB8&&%%%&88BBBBBB88&%#axx+:.....-+                            
+                            ===-::..-+oxa#8BBB@@@B88&%%%&8B888&&&&&&&&#xxo-::..-:-                            
+                            =:----:.:*xa#aaaxo*oxa#%%%%%%#ao*=---=*x#%#aax=:::.+=.                            
+                              -:-::.:*x#axo**=:::=+*oxxao*-::.::=**oxox##a+--:.::+                            
+                              ::=:..:oao*oxxxx*=-:.:=*o*=:..::::==--==-*aao--:.-:                             
+                               =+--.:ox*+=-==:.::.:=oa%ao+=...=:..*=:-=*xax=--**                              
+                                -==.-oxxo+=##+=*+=oxa&@B8#ao++a*++ox#&&%#xxo*o*                               
+                                  *xaxxa&&#xx#%&88%%&@@@8&%%%&%%#aa#&&88&xxo**=                               
+                                  .-oxxa&B@@@@@@B&#&8B888&%%%&&B@@BB88B8%xo#:+%                               
+                                   =+oo#8@@@@8%#8B@@@@@@@@@@@@%*a&8BB@@B%x*%+.                                
+                                   *=ox#&BB&#o+x##%#%8&88%aaaao==*x#%%8&axo*+-                                
+                                   o%oxaaaa+=-*%x....-:--....:xx+=+**oxx*ox*##                                
+                                    %#xooo++:*a#8%xxx**++oxxa##ao=-++=+*+o*=                                  
+                                     *oo***:-a%&%8BBB&&&%%%&&&%%%x--++=++*                                    
+                                      oo*o*-**o**++=-==-=-:::---:-+=**+++                                     
+                                      ox*oo*a*-.o88@&@B%@@&88%#=-o+o*+*++                                     
+                                       o*oo*x#B&a&@@@@@@@@@@@&%#8a*++*+=+                                     
+                                       ***o*oox#&8B@@@@@@@@@B8&%*oo=+=++                                      
+                                        ***oooxoooooxox#ao****+*o*++++=+                                      
+                                        ****oooaao*=-::::::--+oo*++++=+*                                      
+                                        *o***ooxa#%&88&%%#aaxax**+++++oo                                      
+                                        ooo*+*ooooxxax***+*o****++==**o*                                      
+                                      %%o*oo*++****===--====++++==-+***=                                      
+                                     8+.***oo+++=++============--=++***oo                                     
+                                   8@*.-o******++=-----------=+==++++++*+%                                    
+                                  8@#-.=*++++*****+=-:...:-+**o*++++++++-=B                                   
+                                 B@8*+--*++++++++**+++=--==++++++===+++=*-x8#                                 
+                               #B8&%x#*:++++++++++++=+=============+=++---=a%%                                
+                           a#%@B&8&8&oa==+++++++++====-----=======+==++:.+*#x%#                               
+                    a#&&88BB8%&#%B&&8ox=-+=+++++++====----=============:-oo8#xa#                              
+                %&8&%&88%%%##a8%%B8&&#%=:======+++====================-.ooa@8#a%&=                            
+        %8BBBBBB8&%%&&&##&##&x%aB888&aB8-:====+++++===================:-o+#%&8&&BB&a=                         
+     8@BB&&&&&&&&&88&&&8&%a#&xa%B8&8B*%@&.:==++++++==================-:*o%&&%##B%%8@B8#                       
+ x&BB&%%&8&&8&&&88%%%&&ax8#x*a&B&8&&Bx%B@a.-==+++============+=====--.+aa%&B&#B#aBB88B8BBB#                   
+@@B&%%&888%&%%88&a&8&&#oa%&&%x88&&%&B%%&a%-:==++++==========+======-.=8&a8#a88#x8B#oao**x%B@8%#a              
+&#&888888888&#B&%8B888B#oxa%##88&&&8BBx=&%*.===+++========+++===++=-.a&%B8x#8%#B88%xaxxoo*oxxxa8&#&x          
+#&B8%888&%%&8%%&&8&8&&8B&###x%B88888@a..x@@=:++++++++++++++++=++++=.*888B%%&%88888&B88&88&&&&&&88BB@@#        
+BB%#&8&#x#&%%8a%#%%8%&&&8%##x%B88&8@x:++-oB8+-+************+++***=.-88BB8%%&%&8BB&a%B88888888BB88&&&8@Ba      
+&xa&B8&%##%&%&ax%&8&%%%#ooxao%B88BBa-+***=+#@o-+***************+=*#BB8&#a&@B%8%#aoa%8&888BB8&%##%%%&&&8@B     
+*%@&###%&&&&%8%#8B%###%%%%%a&&BB8a+=***o&#oaa&%++******o**o***=*&@@88#o#o.+%BB8a*oaaB@B8&#aaa#%%%&&&&888B@@   
+8B8ax%%&&&&&%&%&&#a%%%a#&8&%B%ax+*x#axx#%x*##+#%=+o***o******=a@B&&&8B@8-.:.*8@@8aox#aooox#%%axooxxxxxxa##&@& 
+B8a%B8&&&&%%&88%&&8B&aa#%%8%B#x#&88%#%%#a#oo&%*a#*++******++=%@8&8@@B%*-+==-.:o&@@&%ooaaaaxo*oxx####%&&8&&#a8&
+#x+&8%#aa#%&&%%%8#a####%%&8&&&8B88&%%%#a#%aa*%%*%8*=*******=#B88B8x++=.-+====-.:*&@B%x*oo**xaxoooxxxaa%a*#BB%&
+xa&8&%axa#&#%&#%8&#%%%&%&&&&&8&&&888&%#%##aa**#ox%&++***o*+a8B8%a*==+ao+========..o%8a&Ba#&&&%oxaa#aa#a#&xo#B8
+&Bx&B%%#%&&#%8%##&&%%&&&&%&88888&%&&%%8%#%###oo#aa&8++***=xB@%o**oaaaa######ao=*x.-#x-x&%xa8%xx#&%%&%#a*&@&xo%
+8o=x%%&88%o%8&&&%%&%8%88&888888888&&888a%&%%%#a%%%#8&=**=x8%o+oxxaaa####%%%&&8%#Bx=o8&*+o#o+&B8xax+xa%a*o%B88#
+-o#%#xxa#&&&B8&&&&%&888888888888&888888&#%&&%&%%&%#&@x-=a8x*oxxaa###%%%%%%%&&&888Ba+*&@Ba+#o=&@8oB8%&&#ooo#BB8
+%#x%8BB&%####&&B888888888888888&&&&888888%%&&&#%&&&8B8-o&aoxaaaa#%%%%%%%%&&&&&&&88B%x*#B@#-%a+&@x+B&#%a%&x+aBB
+&x-#axx#&88&%#aa%8&&888&&&8888&8&888888888&&%%&888888@a##axaaa##%%%%%%&%%&&&&&8&&88B8#o#88*+B#*%@*x@%a+-#B%**%
+#x*%8&%#aa#%&88%#&&88&&8&&&&&&888&88888888BBB88888888&##%#a##%%%%%%%%&&%&&&&&&&8&8888Ba*#8%+xB%o&8*%@8o*=xBB#o
+#*+o&%#%88&%##&888&&&&&88&&&&8&&&&&&&8888%%%%&#%&&&8&##%&%%%%%&%%%&&&&&&&&%&&&&&8888&8%+x88a*aB%*8#oB@o+a*x&@8`.split('\n'),C=" .:-=+*oxa#%&8B@",n=C.length-1,cv=$('face'),x=cv.getContext('2d');
+cv.width=rows[0].length*6;cv.height=rows.length*10;x.font='bold 10px Menlo,Consolas,"DejaVu Sans Mono",monospace';x.textBaseline='top';
+rows.forEach((r,y)=>[...r].forEach((c,i)=>{if(c===' ')return;const v=C.indexOf(c)/n;x.fillStyle=`rgb(${190*v**2.2|0},${25+230*v**1.25|0},${200*v**2.2|0})`;x.fillText(c,i*6,y*10)}))})();
+(()=>{
+  const hang=document.querySelector('.hang'),path=hang.querySelector('path');
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  let th=.04,om=0,t=0,last=performance.now();
+  const k=1.5,damp=.32;
+  const frame=now=>{
+    const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
+    const gust=Math.max(0,Math.sin(t*.11)+.6)**2,
+      wind=gust*(Math.sin(t*.23)+.5*Math.sin(t*.51+1.3))*.085+.02*Math.sin(t*.17);
+    om+=(-k*Math.sin(th)-damp*om+wind)*dt;th+=om*dt;
+    const lim=(innerWidth<520?.05:.09);
+    if(Math.abs(th)>lim){th=Math.sign(th)*lim;om*=-.3}
+    hang.style.transform=`rotate(${th}rad)`;
+    path.setAttribute('d',`M50 0Q${50-Math.max(-2.5,Math.min(2.5,om*8))} 28 50 56`);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+})();
+</script>
+  </body>
+</html>
